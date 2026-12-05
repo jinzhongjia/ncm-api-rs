@@ -89,3 +89,70 @@ async fn test_countries_code_list() {
     let resp = result.unwrap();
     assert_eq!(resp.status, 200);
 }
+
+#[tokio::test]
+async fn test_banner_v3() {
+    let client = create_client(None);
+    let query = Query::new().param("clientType", "android");
+    let resp = client.banner_v3(&query).await.unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_search_suggest_mobile() {
+    let client = create_client(None);
+    let query = Query::new().param("keyword", "晴天");
+    let resp = client.search_suggest_mobile(&query).await.unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_search_song_list_page() {
+    let client = create_client(None);
+    let query = Query::new().param("keyword", "晴天").param("limit", "5");
+    let resp = client.search_song_list_page(&query).await.unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_search_lyric() {
+    let client = create_client(None);
+    let query = Query::new()
+        .param("keyword", "天青色等烟雨")
+        .param("limit", "5");
+    let resp = client.search_lyric(&query).await.unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_event_search() {
+    let client = create_client(None);
+    let query = Query::new().param("keyword", "周杰伦").param("limit", "5");
+    let resp = client.event_search(&query).await.unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_comment_hotwall_square_info() {
+    let client = create_client(None);
+    let resp = client
+        .comment_hotwall_square_info(&Query::new())
+        .await
+        .unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_comment_default_text() {
+    let client = create_client(None);
+    let query = Query::new().param("threadId", "R_SO_4_186016");
+    let resp = client.comment_default_text(&query).await.unwrap();
+    assert_eq!(resp.status, 200);
+}
+
+#[tokio::test]
+async fn test_dj_category_list() {
+    let client = create_client(None);
+    let resp = client.dj_category_list(&Query::new()).await.unwrap();
+    assert_eq!(resp.status, 200);
+}

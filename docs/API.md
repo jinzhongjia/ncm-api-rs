@@ -6446,6 +6446,189 @@ let result = client.verify_qrcodestatus(&query).await.unwrap();
 
 ---
 
+### search_suggest_mobile - 搜索联想词（App 移动端版）
+
+说明 : 传入搜索关键词获取 App 搜索框下拉联想结果（含直 hit 歌曲卡与热搜/原唱标签）
+
+**必选参数 :** `keyword` : 搜索关键词（也兼容 `keywords`）
+
+**方法名 :** `search_suggest_mobile`（HTTP 路由 `/search/suggest/mobile`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("keyword", "如果呢");
+let result = client.search_suggest_mobile(&query).await.unwrap();
+```
+
+---
+
+### search_song_list_page - 新版单曲搜索（分页）
+
+说明 : 使用 v9.6.13 客户端新版单曲搜索接口，返回 `resources` 数组与 `hasMore` 分页标记
+
+**必选参数 :** `keyword` : 搜索关键词（也兼容 `keywords`）
+
+**可选参数 :** `limit` : 返回数量，默认 30；`offset` : 偏移量，默认 0；`scene` : 场景，默认 `normal`
+
+**方法名 :** `search_song_list_page`（HTTP 路由 `/search/song/list/page`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("keyword", "如果呢").param("limit", "30");
+let result = client.search_song_list_page(&query).await.unwrap();
+```
+
+---
+
+### search_lyric - 按歌词搜索
+
+说明 : 传入歌词片段搜索包含该歌词的歌曲，返回匹配行与高亮文本
+
+**必选参数 :** `keyword` : 歌词片段（也兼容 `keywords`）
+
+**可选参数 :** `limit` : 返回数量，默认 30；`offset` : 偏移量，默认 0
+
+**方法名 :** `search_lyric`（HTTP 路由 `/search/lyric`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("keyword", "天青色等烟雨");
+let result = client.search_lyric(&query).await.unwrap();
+```
+
+---
+
+### event_search - 动态搜索
+
+说明 : 传入关键词搜索用户发布的动态
+
+**必选参数 :** `keyword` : 关键词（也兼容 `keywords`）
+
+**可选参数 :** `limit` : 返回数量，默认 30；`offset` : 偏移量，默认 0
+
+**方法名 :** `event_search`（HTTP 路由 `/event/search`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("keyword", "周杰伦");
+let result = client.event_search(&query).await.unwrap();
+```
+
+---
+
+### comment_default_text - 评论默认文案
+
+说明 : 传入评论区 `threadId` 获取该评论区输入框的默认提示文案数组
+
+**必选参数 :** `threadId` : 评论区 ID（如 `A_EV_2_6559519868_32953014`）
+
+**方法名 :** `comment_default_text`（HTTP 路由 `/comment/default/text`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("threadId", "A_EV_2_6559519868_32953014");
+let result = client.comment_default_text(&query).await.unwrap();
+```
+
+---
+
+### comment_hotwall_square_info - 热评墙广场信息
+
+说明 : 获取今日热评墙广场的配置信息
+
+**方法名 :** `comment_hotwall_square_info`（HTTP 路由 `/comment/hotwall/square/info`）
+
+**Rust 调用例子 :**
+
+```rust
+let result = client.comment_hotwall_square_info(&Query::new()).await.unwrap();
+```
+
+---
+
+### banner_v3 - 首页轮播（v3）
+
+说明 : 获取 v3 版首页轮播图
+
+**可选参数 :** `clientType` : 客户端类型，默认 `android`
+
+**方法名 :** `banner_v3`（HTTP 路由 `/banner/v3`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("clientType", "android");
+let result = client.banner_v3(&query).await.unwrap();
+```
+
+---
+
+### dislike_list - 获取不感兴趣列表
+
+说明 : 登录后调用，获取用户标记为不感兴趣的歌曲、歌手与播客 id 列表
+
+**方法名 :** `dislike_list`（HTTP 路由 `/dislike/list`）
+
+**Rust 调用例子 :**
+
+```rust
+let result = client.dislike_list(&Query::new()).await.unwrap();
+```
+
+---
+
+### dj_category_list - 播客分类列表（新版）
+
+说明 : 获取新版播客分类树（一级分类及全部子分类），无需登录
+
+**方法名 :** `dj_category_list`（HTTP 路由 `/dj/category/list`）
+
+**Rust 调用例子 :**
+
+```rust
+let result = client.dj_category_list(&Query::new()).await.unwrap();
+```
+
+---
+
+### mlog_mycollect - 我收藏的播客（按时间分页）
+
+说明 : 登录后调用，按时间倒序分页获取当前用户收藏的播客（Mlog）动态列表
+
+**可选参数 :** `time` : 分页游标，默认 `-1`（下一页传上次响应中的 `data.time`）；`limit` : 数量，默认 30；`type` : 动态类型，默认 3
+
+**方法名 :** `mlog_mycollect`（HTTP 路由 `/mlog/mycollect`）
+
+**Rust 调用例子 :**
+
+```rust
+let query = Query::new().param("limit", "10");
+let result = client.mlog_mycollect(&query).await.unwrap();
+```
+
+---
+
+### ad_listening_rights_gain - 看广告领取免费听权益
+
+说明 : 登录后调用，看广告领取免费听时长或云贝等权益；未传 `reqUid`/`contextInfo`/`creativeType` 时自动调用 `ad_get` 补齐
+
+**可选参数 :** `reqUid` : 广告请求 ID；`uid` : 用户 ID；`rightsGainMethod` : 领取方式（1-6，默认 2）；`type_ids` : 广告位类型（默认 `["400002_0"]`）；`creativeType` : 广告创意类型（默认 `36`）
+
+**方法名 :** `ad_listening_rights_gain`（HTTP 路由 `/ad/listening/rights/gain`）
+
+**Rust 调用例子 :**
+
+```rust
+let result = client.ad_listening_rights_gain(&Query::new()).await.unwrap();
+```
+
+---
+
 ## 致谢 & License
 
 ### 致谢

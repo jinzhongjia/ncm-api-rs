@@ -270,6 +270,7 @@ cargo build --release --features server --bin ncm-server
 | `NCM_PORT` | 监听端口 | `3000` |
 | `CORS_ALLOW_ORIGIN` | CORS 允许的 Origin，支持逗号分隔多个源 | `*`（允许所有） |
 | `ENABLE_RANDOM_CN_IP` | 为 `true` 时所有请求默认使用随机中国 IP | 关闭 |
+| `NETEASE_COOKIE` | 请求未携带 cookie 且未设置客户端 cookie 时的默认兜底 Cookie | 空 |
 
 HTTP 请求中除业务参数外还支持：`cookie`、`realIP`、`randomCNIP`、`proxy`、`ua`、`domain`、`e_r`、`crypto`、`timeout`（毫秒）、`headers`（JSON 对象字符串）。
 
@@ -1026,6 +1027,22 @@ axum::serve(listener, app).await?;
 | `yunbei_task_list_v1` | 云贝广告任务 - 查询今日任务状态 |
 | `yunbei_task_recommend_song` | 云贝广告任务 - 获取推荐歌曲 |
 
+#### 上游同步新增（2026-11）
+
+| 方法名 | 说明 |
+|--------|------|
+| `ad_listening_rights_gain` | 看广告免费听歌 - 领取免费听权益（未传 `reqUid` 时自动调用 `ad_get` 补齐） |
+| `banner_v3` | 首页轮播（v3） |
+| `comment_default_text` | 评论输入框默认文案 |
+| `comment_hotwall_square_info` | 热评墙广场信息 |
+| `dislike_list` | 获取「不感兴趣」歌曲/歌手/播客列表 |
+| `dj_category_list` | 播客分类树（一级分类 + 全部子分类） |
+| `event_search` | 动态搜索 |
+| `mlog_mycollect` | 我收藏的播客（Mlog，按时间倒序分页） |
+| `search_lyric` | 按歌词搜索 |
+| `search_song_list_page` | 新版单曲搜索（分页） |
+| `search_suggest_mobile` | 搜索联想词（App 移动端版） |
+
 ## 扩展接口
 
 在 `src/api/` 中添加新文件即可，模式非常简单：
@@ -1063,4 +1080,3 @@ mod your_new_api;
 ## License
 
 [WTFPL](LICENSE) - Do What The Fuck You Want To Public License
-
