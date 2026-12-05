@@ -26,7 +26,7 @@ impl ApiClient {
             }
             "vivid" => {
                 data["encodeType"] = json!("mp3");
-                query.with_cookie(&[("os", "android"), ("appver", "9.5.61")])
+                self.query_with_cookie(query, &[("os", "android"), ("appver", "9.5.61")])
             }
             _ => query.clone(),
         };

@@ -5,6 +5,7 @@
 use super::{build_error_response, build_success_response, AppState};
 use crate::api::Query;
 use axum::extract::{Multipart, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 
 /// 头像上传处理
@@ -17,6 +18,7 @@ use axum::response::Response;
 /// - 其他文本字段作为 Query 参数
 pub async fn handle_avatar_upload(
     State(state): State<AppState>,
+    headers: HeaderMap,
     mut multipart: Multipart,
 ) -> Response {
     let mut query = Query::new();
@@ -48,11 +50,17 @@ pub async fn handle_avatar_upload(
         } else {
             let value = field.text().await.unwrap_or_default();
             if name == "cookie" {
-                query.cookie = Some(value);
+                if !value.trim().is_empty() {
+                    query.cookie = Some(value);
+                }
             } else {
                 query.params.insert(name, value);
             }
         }
+    }
+
+    if query.cookie.is_none() {
+        query.cookie = super::extract_cookie_header(&headers);
     }
 
     let Some(data) = img_data else {
@@ -89,6 +97,7 @@ pub async fn handle_avatar_upload(
 /// - 其他文本字段作为 Query 参数
 pub async fn handle_voice_upload(
     State(state): State<AppState>,
+    headers: HeaderMap,
     mut multipart: Multipart,
 ) -> Response {
     let mut query = Query::new();
@@ -137,11 +146,17 @@ pub async fn handle_voice_upload(
         } else {
             let value = field.text().await.unwrap_or_default();
             if name == "cookie" {
-                query.cookie = Some(value);
+                if !value.trim().is_empty() {
+                    query.cookie = Some(value);
+                }
             } else {
                 query.params.insert(name, value);
             }
         }
+    }
+
+    if query.cookie.is_none() {
+        query.cookie = super::extract_cookie_header(&headers);
     }
 
     let Some(data) = file_data else {

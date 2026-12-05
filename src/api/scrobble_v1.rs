@@ -258,7 +258,8 @@ impl ApiClient {
             .filter(|t| *t > 0.0)
             .unwrap_or(play_time);
 
-        let ctx = Ctx::from_cookie(query.cookie.as_deref().unwrap_or(""));
+        let raw_cookie = self.effective_cookie(query).unwrap_or_default();
+        let ctx = Ctx::from_cookie(&raw_cookie);
         if ctx.token.is_empty() {
             return bad(401, "缺少 MUSIC_U 鉴权令牌");
         }

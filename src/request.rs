@@ -4,7 +4,9 @@
 use crate::crypto;
 use crate::error::{NcmError, Result};
 use crate::util::config::*;
-use crate::util::cookie::{cookie_obj_to_string, cookie_to_json};
+use crate::util::cookie::{
+    cookie_map_to_raw_string, cookie_obj_to_string, cookie_to_json, get_cookie_header, has_cookie,
+};
 use crate::util::device::{generate_device_id, generate_wnmcid, random_hex};
 use crate::util::ip::generate_random_chinese_ip;
 
@@ -204,6 +206,40 @@ impl ApiClient {
     /// 获取当前设备 ID（自定义优先，否则使用全局默认）
     pub fn device_id(&self) -> &str {
         self.device_id.as_deref().unwrap_or(&DEVICE_ID)
+    }
+
+    /// 按优先级解析有效 cookie：
+    /// `query.cookie` > `query.headers["Cookie"]` > `client.cookie` > 环境变量 `NETEASE_COOKIE`
+    pub(crate) fn effective_cookie(&self, query: &crate::api::Query) -> Option<String> {
+        query
+            .cookie
+            .as_deref()
+            .filter(|c| has_cookie(Some(c)))
+            .or_else(|| get_cookie_header(&query.headers))
+            .or_else(|| self.cookie.as_deref().filter(|c| has_cookie(Some(c))))
+            .map(str::to_string)
+            .or_else(|| {
+                std::env::var("NETEASE_COOKIE")
+                    .ok()
+                    .filter(|c| has_cookie(Some(c)))
+            })
+    }
+
+    /// 基于当前有效 cookie 覆盖若干字段（如强制 `os=android` / `os=osx`），
+    /// 避免在 `query.cookie` 为空时丢失客户端 cookie、请求头 Cookie 或环境变量 `NETEASE_COOKIE`
+    pub(crate) fn query_with_cookie(
+        &self,
+        query: &crate::api::Query,
+        overrides: &[(&str, &str)],
+    ) -> crate::api::Query {
+        let base = self.effective_cookie(query).unwrap_or_default();
+        let mut map = cookie_to_json(&base);
+        for (k, v) in overrides {
+            map.insert((*k).to_string(), (*v).to_string());
+        }
+        let mut q = query.clone();
+        q.cookie = Some(cookie_map_to_raw_string(&map));
+        q
     }
 
     /// 获取易盾 v3 反作弊 token（每次实时获取，不缓存）
@@ -464,10 +500,16 @@ impl ApiClient {
         }
 
         // Cookie 处理
+        let env_cookie = std::env::var("NETEASE_COOKIE")
+            .ok()
+            .filter(|c| has_cookie(Some(c)));
         let cookie_str = options
             .cookie
             .as_deref()
-            .or(self.cookie.as_deref())
+            .filter(|c| has_cookie(Some(c)))
+            .or_else(|| get_cookie_header(&options.headers))
+            .or_else(|| self.cookie.as_deref().filter(|c| has_cookie(Some(c))))
+            .or(env_cookie.as_deref())
             .unwrap_or("");
         let mut cookie_map = cookie_to_json(cookie_str);
 
@@ -978,5 +1020,36 @@ impl ApiClient {
                 response: Box::new(answer),
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::Query;
+
+    #[test]
+    fn test_effective_cookie_and_query_with_cookie() {
+        let client = ApiClient::new(Some("MUSIC_U=client_u==".to_string()));
+
+        // 空 query.cookie 回退到 query.headers["Cookie"]，再回退到 client.cookie
+        let mut q = Query::new().cookie("   ");
+        assert_eq!(
+            client.effective_cookie(&q).as_deref(),
+            Some("MUSIC_U=client_u==")
+        );
+
+        q.headers
+            .insert("Cookie".to_string(), "MUSIC_U=hdr_u==".to_string());
+        assert_eq!(
+            client.effective_cookie(&q).as_deref(),
+            Some("MUSIC_U=hdr_u==")
+        );
+
+        // query_with_cookie 保留原 cookie 且不重复 URL 编码
+        let merged = client.query_with_cookie(&q, &[("os", "osx")]);
+        let parsed = cookie_to_json(merged.cookie.as_deref().unwrap_or(""));
+        assert_eq!(parsed.get("MUSIC_U").map(String::as_str), Some("hdr_u=="));
+        assert_eq!(parsed.get("os").map(String::as_str), Some("osx"));
     }
 }

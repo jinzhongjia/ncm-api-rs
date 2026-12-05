@@ -12,7 +12,7 @@ impl ApiClient {
     ///
     /// 依次上报 startplay（进「最近播放」）和 play（涨「听歌排行」计数）
     pub async fn scrobble(&self, query: &Query) -> Result<ApiResponse> {
-        let query = query.with_cookie(&[("os", "osx")]);
+        let query = self.query_with_cookie(query, &[("os", "osx")]);
         let id = query.get_or("id", "0");
         let content = format!("id={}", query.get_or("sourceid", ""));
 

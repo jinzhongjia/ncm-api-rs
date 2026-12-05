@@ -15,7 +15,7 @@ impl ApiClient {
         let id = query.get_or("id", "0");
         let level = query.get_or("level", "standard");
         let query = &if level == "vivid" {
-            query.with_cookie(&[("os", "android"), ("appver", "9.5.61")])
+            self.query_with_cookie(query, &[("os", "android"), ("appver", "9.5.61")])
         } else {
             query.clone()
         };

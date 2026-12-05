@@ -637,28 +637,23 @@ impl Query {
         }
     }
 
-    /// 覆盖 cookie 中的若干字段（如强制 os=android）
-    pub(crate) fn with_cookie(&self, overrides: &[(&str, &str)]) -> Query {
-        let mut map = crate::util::cookie::cookie_to_json(self.cookie.as_deref().unwrap_or(""));
-        for (k, v) in overrides {
-            map.insert(k.to_string(), v.to_string());
-        }
-        let mut q = self.clone();
-        q.cookie = Some(crate::util::cookie::cookie_obj_to_string(&map));
-        q
-    }
-
     /// 构造 RequestOption
     ///
     /// 与 Node.js 版一致，参数 `crypto` 可覆盖接口默认的加密方式
     pub(crate) fn to_option(&self, crypto: CryptoType) -> RequestOption {
+        let cookie = self
+            .cookie
+            .as_deref()
+            .filter(|c| crate::util::cookie::has_cookie(Some(c)))
+            .or_else(|| crate::util::cookie::get_cookie_header(&self.headers))
+            .map(str::to_string);
         RequestOption {
             crypto: self
                 .get("crypto")
                 .filter(|s| !s.is_empty())
                 .map(CryptoType::from)
                 .unwrap_or(crypto),
-            cookie: self.cookie.clone(),
+            cookie,
             ua: self.ua.clone(),
             proxy: self.proxy.clone(),
             real_ip: self.real_ip.clone(),

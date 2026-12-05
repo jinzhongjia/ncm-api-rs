@@ -33,7 +33,8 @@ impl ApiClient {
             query.get_or("key", "")
         );
         if query.get_or("platform", "pc") == "web" {
-            let device_id = cookie_to_json(query.cookie.as_deref().unwrap_or(""))
+            let cookie = self.effective_cookie(query).unwrap_or_default();
+            let device_id = cookie_to_json(&cookie)
                 .remove("sDeviceId")
                 .unwrap_or_else(|| format!("unknown-{}", rand::random::<u32>() % 1_000_000));
             url.push_str(&format!(

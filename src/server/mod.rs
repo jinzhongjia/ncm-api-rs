@@ -101,12 +101,20 @@ async fn extract_merged_query(
     content_type: Option<&str>,
 ) -> Query {
     let mut query = Query::new();
+    let mut query_cookie: Option<String> = None;
+    let mut body_cookie: Option<String> = None;
 
     // 1. 提取 URL query 参数
     if let Some(qs) = uri_query {
         if let Ok(params) = serde_urlencoded::from_str::<HashMap<String, String>>(qs) {
             for (k, v) in params {
-                query.params.insert(k, v);
+                if k == "cookie" {
+                    if !v.trim().is_empty() {
+                        query_cookie = Some(v);
+                    }
+                } else {
+                    query.params.insert(k, v);
+                }
             }
         }
     }
@@ -117,6 +125,28 @@ async fn extract_merged_query(
         if ct.contains("application/json") {
             if let Ok(map) = serde_json::from_slice::<HashMap<String, Value>>(&body) {
                 for (k, v) in map {
+                    if k == "cookie" {
+                        match &v {
+                            Value::String(s) if !s.trim().is_empty() => {
+                                body_cookie = Some(s.clone());
+                            }
+                            Value::Object(obj) if !obj.is_empty() => {
+                                let joined = obj
+                                    .iter()
+                                    .map(|(ck, cv)| match cv {
+                                        Value::String(s) => format!("{}={}", ck, s),
+                                        other => format!("{}={}", ck, other),
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join("; ");
+                                if !joined.trim().is_empty() {
+                                    body_cookie = Some(joined);
+                                }
+                            }
+                            _ => {}
+                        }
+                        continue;
+                    }
                     let s = match &v {
                         Value::String(s) => s.clone(),
                         _ => v.to_string(),
@@ -128,21 +158,21 @@ async fn extract_merged_query(
             // form-urlencoded 或其他格式
             if let Ok(params) = serde_urlencoded::from_bytes::<HashMap<String, String>>(&body) {
                 for (k, v) in params {
-                    query.params.insert(k, v);
+                    if k == "cookie" {
+                        if !v.trim().is_empty() {
+                            body_cookie = Some(v);
+                        }
+                    } else {
+                        query.params.insert(k, v);
+                    }
                 }
             }
         }
     }
 
-    // 3. 处理 cookie
-    // 优先使用参数中传入的 cookie
-    if let Some(cookie_param) = query.params.remove("cookie") {
-        query.cookie = Some(cookie_param);
-    } else if let Some(cookie_header) = headers.get(header::COOKIE) {
-        if let Ok(c) = cookie_header.to_str() {
-            query.cookie = Some(c.to_string());
-        }
-    }
+    // 3. 处理 cookie（非空优先：POST Body > URL Query > HTTP Cookie 请求头）
+    let header_cookie = extract_cookie_header(headers);
+    query.cookie = body_cookie.or(query_cookie).or(header_cookie);
 
     // 4. 处理 realIP
     if let Some(real_ip) = query.params.remove("realIP") {
@@ -182,6 +212,23 @@ async fn extract_merged_query(
     }
 
     query
+}
+
+/// 从 HTTP HeaderMap 中合并读取所有 Cookie 请求头
+pub(crate) fn extract_cookie_header(headers: &HeaderMap) -> Option<String> {
+    let joined = headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("; ");
+    if joined.is_empty() {
+        None
+    } else {
+        Some(joined)
+    }
 }
 
 /// 客户端 IP 透传（对应 Node.js server.js，trust proxy 开启）：
@@ -503,4 +550,49 @@ pub async fn start_server(config: ServerConfig) {
     )
     .await
     .expect("Server error");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::HeaderValue;
+
+    #[tokio::test]
+    async fn test_extract_merged_query_cookie_fallback() {
+        let mut headers = HeaderMap::new();
+        headers.append(
+            header::COOKIE,
+            HeaderValue::from_static("MUSIC_U=from_hdr=="),
+        );
+
+        // 空 query/body cookie 不覆盖请求头中的 Cookie
+        let q = extract_merged_query(
+            &headers,
+            Some("cookie="),
+            axum::body::Bytes::from_static(br#"{"cookie":{}}"#),
+            Some("application/json"),
+        )
+        .await;
+        assert_eq!(q.cookie.as_deref(), Some("MUSIC_U=from_hdr=="));
+
+        // 非空 query cookie 优先于请求头，但空 body cookie 不覆盖非空 query cookie
+        let q = extract_merged_query(
+            &headers,
+            Some("cookie=MUSIC_U%3Dfrom_query"),
+            axum::body::Bytes::from_static(br#"{"cookie":""}"#),
+            Some("application/json"),
+        )
+        .await;
+        assert_eq!(q.cookie.as_deref(), Some("MUSIC_U=from_query"));
+
+        // 非空 body cookie 优先级最高（含对象形式）
+        let q = extract_merged_query(
+            &headers,
+            Some("cookie=MUSIC_U%3Dfrom_query"),
+            axum::body::Bytes::from_static(br#"{"cookie":{"MUSIC_U":"from_body"}}"#),
+            Some("application/json"),
+        )
+        .await;
+        assert_eq!(q.cookie.as_deref(), Some("MUSIC_U=from_body"));
+    }
 }
