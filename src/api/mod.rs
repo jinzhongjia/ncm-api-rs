@@ -152,6 +152,7 @@ mod comment_report;
 mod comment_video;
 
 // ---- 推荐相关 ----
+mod dislike_list;
 mod history_recommend_songs;
 mod history_recommend_songs_detail;
 mod personalized;
@@ -260,6 +261,7 @@ mod mv_url;
 // ---- 电台相关 ----
 mod dj_banner;
 mod dj_category_excludehot;
+mod dj_category_list;
 mod dj_category_recommend;
 mod dj_catelist;
 mod dj_detail;
@@ -387,6 +389,7 @@ mod sheet_preview;
 
 // ---- Mlog 相关 ----
 mod mlog_music_rcmd;
+mod mlog_mycollect;
 mod mlog_to_video;
 mod mlog_url;
 
