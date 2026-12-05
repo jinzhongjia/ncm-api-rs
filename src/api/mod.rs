@@ -538,6 +538,7 @@ mod thinktank_audit_resource_update;
 // ---- 其他 ----
 mod ad_get;
 mod ad_listening_rights;
+mod ad_listening_rights_gain;
 #[allow(clippy::module_inception)]
 mod api;
 mod batch;
