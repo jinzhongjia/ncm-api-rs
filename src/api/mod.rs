@@ -51,9 +51,12 @@ mod search;
 mod search_default;
 mod search_hot;
 mod search_hot_detail;
+mod search_lyric;
 mod search_match;
 mod search_multimatch;
+mod search_song_list_page;
 mod search_suggest;
+mod search_suggest_mobile;
 mod search_suggest_pc;
 
 // ---- 听歌识曲 ----
@@ -130,11 +133,13 @@ mod album_sublist;
 mod comment;
 mod comment_add;
 mod comment_album;
+mod comment_default_text;
 mod comment_delete;
 mod comment_dj;
 mod comment_event;
 mod comment_floor;
 mod comment_hot;
+mod comment_hotwall_square_info;
 mod comment_hug_list;
 mod comment_info_list;
 mod comment_like;
@@ -235,6 +240,7 @@ mod radio_sport_get;
 
 // ---- Banner ----
 mod banner;
+mod banner_v3;
 
 // ---- 签到 ----
 mod daily_signin;
@@ -329,6 +335,7 @@ mod event;
 mod event_del;
 mod event_forward;
 mod event_privacy;
+mod event_search;
 mod user_event_all;
 
 // ---- 发送/分享 ----
